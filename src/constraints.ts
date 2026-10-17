@@ -22,7 +22,6 @@ type Transform = (pos: Position) => Position;
 interface SerializedFixedPointConstraint {
   type: 'fixed point';
   p: number;
-  pos: Position;
 }
 
 interface SerializedHorizontalOrVerticalConstraint {
@@ -161,29 +160,29 @@ export abstract class Constraint {
   }
 }
 
+// A fixed point has no error term: the solver simply doesn't relax its handle
+// (see Drawing.getRelaxableVars). This matches Sketchpad, where "fix" took a point
+// out of constraint satisfaction rather than constraining it.
 export class FixedPointConstraint extends Constraint {
   private readonly _p: Var<Handle>;
-  private get p() {
+  get p() {
     return this._p.value;
   }
   private set p(newP: Handle) {
     this._p.value = newP;
   }
 
-  readonly pos: Position;
-
-  constructor(p: Handle, { x, y }: Position) {
+  constructor(p: Handle) {
     super();
     this._p = new Var(p);
-    this.pos = { x, y }; // note: we hold onto a clone of the point!
   }
 
   override serialize(s: Serializer): SerializedConstraint {
-    return { type: 'fixed point', p: s.handleIdx(this.p), pos: { ...this.pos } };
+    return { type: 'fixed point', p: s.handleIdx(this.p) };
   }
 
   static deserialize(c: SerializedFixedPointConstraint, d: Deserializer) {
-    return new FixedPointConstraint(d.handle(c.p), c.pos);
+    return new FixedPointConstraint(d.handle(c.p));
   }
 
   override get signature() {
@@ -195,7 +194,7 @@ export class FixedPointConstraint extends Constraint {
   }
 
   override computeError() {
-    return pointDist(this.p, this.pos) * 100;
+    return 0;
   }
 
   override map(
@@ -203,7 +202,7 @@ export class FixedPointConstraint extends Constraint {
     handleMap: Map<Handle, Handle>,
     transform: (pos: Position) => Position,
   ) {
-    return new FixedPointConstraint(handleMap.get(this.p)!, transform(this.pos));
+    return new FixedPointConstraint(handleMap.get(this.p)!);
   }
 
   override forEachVar(fn: (v: Var<any>) => void) {

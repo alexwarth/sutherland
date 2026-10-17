@@ -241,7 +241,7 @@ export class Drawing {
   fixedPoint(pointerPos: Position) {
     const h = this.handleAt(pointerPos, null);
     if (h) {
-      this.constraints.add(new FixedPointConstraint(h, pointerPos));
+      this.constraints.add(new FixedPointConstraint(h));
       status.set('fixed point', h);
       return true;
     } else {
@@ -565,9 +565,20 @@ export class Drawing {
   }
 
   private getRelaxableVars() {
+    // fixed points are left out of constraint satisfaction, as in Sketchpad
+    const fixedVars = new Set<Var<number>>();
+    this.constraints.forEach((c) => {
+      if (c instanceof FixedPointConstraint) {
+        c.p.forEachRelaxableVar((v) => fixedVars.add(v));
+      }
+    });
     const vars = new Set<Var<number>>();
     for (const thing of this.things) {
-      thing.forEachRelaxableVar((v) => vars.add(v));
+      thing.forEachRelaxableVar((v) => {
+        if (!fixedVars.has(v)) {
+          vars.add(v);
+        }
+      });
     }
     return vars;
   }
