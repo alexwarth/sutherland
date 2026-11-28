@@ -5,11 +5,17 @@ import * as persistence from './persistence';
 import * as tablet from './tablet';
 import * as demos from './demos';
 import * as mouseAndKeyboard from './mouseAndKeyboard';
+import * as embed from './embed';
 import { isTablet } from './helpers';
 
 canvas.init(document.getElementById('canvas') as HTMLCanvasElement);
 
-const controller = isTablet() ? tablet : mouseAndKeyboard;
+const params = new URLSearchParams(window.location.search);
+const controller = params.has('embed')
+  ? embed
+  : isTablet()
+    ? tablet
+    : mouseAndKeyboard;
 controller.init();
 
 function onFrame() {
