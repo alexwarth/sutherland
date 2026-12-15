@@ -88,7 +88,7 @@ export class Drawing {
       });
       this.constraints.forEach((c) => {
         if (c instanceof FixedDistanceConstraint && config().showDistanceConstraintLabels) {
-          let e = (c.computeError() * 100).toFixed();
+          let e = (c.computeError() * config().distanceConstraintLabelMultiplier).toFixed();
           if (e === '-0') {
             e = '0';
           }

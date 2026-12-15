@@ -90,8 +90,10 @@ export default class ConstraintSet {
   // of a pixel. We have to go that small because when vars are chained together by
   // constraints, each one can only move once its neighbor has moved, and it needs a
   // step about half the size of the one its neighbor just took.
+  // (config().maxStepHalvings is 10 by default. Raising it, e.g., to 16, makes the solver
+  // keep refining after the point where it would normally stop.)
   private relaxationStep(v: Var<number>, epsilon: number) {
-    for (let n = 0; n < 10; n++) {
+    for (let n = 0; n < config().maxStepHalvings; n++) {
       const step = this.relaxationStepOfSize(v, epsilon);
       if (step !== 0) {
         return step;

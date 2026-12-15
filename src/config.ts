@@ -5,6 +5,8 @@ const defaultConfig = {
   lineWidth: 4,
   autoSolve: false,
   minWorthwhileErrorImprovement: 0.05,
+  // how many times the solver halves its step (starting at one pixel) before giving up on a var
+  maxStepHalvings: 10,
   masterSideAttacherColor: 'rgb(255,165,0)',
   instanceSideAttacherColor: 'rgb(255,222,33)',
   showInstanceSideAttachers: true,
@@ -21,9 +23,11 @@ const defaultConfig = {
   statusTimeMillis: 4_000,
   usePredictedEvents: false,
   weight: 25,
-  distanceConstraintTextScale: 0.3,
-  distanceConstraintLabelPct: 0.25,
-  showDistanceConstraintLabels: false,
+  distanceConstraintTextScale: 0.28,
+  distanceConstraintLabelPct: 0.3,
+  // the number on a fixed-distance line is its error times this, rounded
+  distanceConstraintLabelMultiplier: 100,
+  showDistanceConstraintLabels: true,
   showImplicitConstraints: false,
   highlightReferents: true,
   maxDepth: 10,
