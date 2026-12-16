@@ -82,10 +82,13 @@ export class Drawing {
           t.attachers.forEach((h) => instancePoints.add(h));
         }
       });
-      this.attachers.forEach((h) => {
-        const draw = instancePoints.has(h) ? drawHollowPoint : drawPoint;
-        draw(h, config().masterSideAttacherColor, transform);
-      });
+      if (config().showInstanceSideAttachers) {
+        // (SHIFT+Z hides these, too)
+        this.attachers.forEach((h) => {
+          const draw = instancePoints.has(h) ? drawHollowPoint : drawPoint;
+          draw(h, config().masterSideAttacherColor, transform);
+        });
+      }
       this.constraints.forEach((c) => {
         if (c instanceof FixedDistanceConstraint && config().showDistanceConstraintLabels) {
           let e = (c.computeError() * config().distanceConstraintLabelMultiplier).toFixed();

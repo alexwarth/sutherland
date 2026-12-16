@@ -224,7 +224,7 @@ function removeAttacher(m: Drawing, a: Handle) {
   }
 }
 
-function addAttacher(m: Drawing, a: Handle) {
+export function addAttacher(m: Drawing, a: Handle) {
   m.attachers.unshift(a);
   for (const d of Object.values(drawings)) {
     d.onAttacherAdded(m, a);
@@ -378,6 +378,7 @@ export function toggleAutoSolve() {
 
 export function toggleShowInstanceSideAttachers() {
   config().showInstanceSideAttachers = !config().showInstanceSideAttachers;
+  status.set(`attachers ${config().showInstanceSideAttachers ? 'on' : 'off'}`);
 }
 
 export function toggleConstraintList() {
