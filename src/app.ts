@@ -192,7 +192,7 @@ function maybeUpdateArcDirection() {
   pen.snapPos(undefined, a); // TODO: haptic feedback! (needs refactoring?)
 
   const angle = Math.atan2(pen.pos.y - c.y, pen.pos.x - c.x);
-  if (!drawingInProgress.prevAngle) {
+  if (drawingInProgress.prevAngle == null) {
     drawingInProgress.prevAngle = angle;
     drawingInProgress.cummRotation = 0;
     return;
