@@ -55,29 +55,52 @@ export default class ConstraintSet {
   relax(vars: Set<Var<number>>) {
     this.forEach((c) => c.preRelax());
     const epsilon = scope.scale > 0 ? 1 / scope.scale : 1;
+    const constraintsByVar = this.constraintsByVar();
     let ans = false;
     for (const v of vars) {
-      ans = this.relaxWithVar(v, epsilon) || ans;
+      ans = this.relaxWithVar(v, epsilon, constraintsByVar.get(v) ?? []) || ans;
     }
     return ans;
   }
 
-  totalSquaredError() {
-    return this.computeError();
+  totalSquaredError(constraints = this.constraints) {
+    return this.computeError(constraints);
   }
 
   probeRelaxationDeltas(vars: Iterable<Var<number>>) {
     this.forEach((c) => c.preRelax());
     const epsilon = scope.scale > 0 ? 1 / scope.scale : 1;
+    const constraintsByVar = this.constraintsByVar();
     const deltas = new Map<Var<number>, number>();
     for (const v of vars) {
-      deltas.set(v, this.relaxationStep(v, epsilon));
+      deltas.set(v, this.relaxationStep(v, epsilon, constraintsByVar.get(v) ?? []));
     }
     return deltas;
   }
 
-  private relaxWithVar(v: Var<number>, epsilon: number) {
-    const step = this.relaxationStep(v, epsilon);
+  // An optimization: changing v only changes the errors of the constraints that involve it,
+  // so we only need to add those up to see if a step in v is an improvement. (The rest of the
+  // total error is the same before and after the step, so the answer doesn't change.)
+  private constraintsByVar() {
+    const ans = new Map<Var<number>, Constraint[]>();
+    this.forEach((c) => {
+      const vars = new Set<Var<number>>();
+      c.forEachHandle((h) => h.forEachRelaxableVar((v) => vars.add(v)));
+      c.forEachThing((t) => t.forEachRelaxableVar((v) => vars.add(v)));
+      for (const v of vars) {
+        let cs = ans.get(v);
+        if (!cs) {
+          cs = [];
+          ans.set(v, cs);
+        }
+        cs.push(c);
+      }
+    });
+    return ans;
+  }
+
+  private relaxWithVar(v: Var<number>, epsilon: number, constraints: Constraint[]) {
+    const step = this.relaxationStep(v, epsilon, constraints);
     if (step !== 0) {
       v.value += step;
       return true;
@@ -92,9 +115,9 @@ export default class ConstraintSet {
   // step about half the size of the one its neighbor just took.
   // (config().maxStepHalvings is 10 by default. Raising it, e.g., to 16, makes the solver
   // keep refining after the point where it would normally stop.)
-  private relaxationStep(v: Var<number>, epsilon: number) {
+  private relaxationStep(v: Var<number>, epsilon: number, constraints: Constraint[]) {
     for (let n = 0; n < config().maxStepHalvings; n++) {
-      const step = this.relaxationStepOfSize(v, epsilon);
+      const step = this.relaxationStepOfSize(v, epsilon, constraints);
       if (step !== 0) {
         return step;
       }
@@ -103,19 +126,19 @@ export default class ConstraintSet {
     return 0;
   }
 
-  private relaxationStepOfSize(v: Var<number>, epsilon: number) {
+  private relaxationStepOfSize(v: Var<number>, epsilon: number, constraints: Constraint[]) {
     // The error is a sum of squares, so the improvement we can expect from a step of
     // epsilon shrinks like epsilon^2 -- the threshold has to shrink the same way.
     const minWorthwhileErrorImprovement = config().minWorthwhileErrorImprovement * epsilon ** 2;
 
     const origValue = v.value;
-    const errorToBeat = this.computeError() - minWorthwhileErrorImprovement;
+    const errorToBeat = this.computeError(constraints) - minWorthwhileErrorImprovement;
 
     v.value = origValue + epsilon;
-    const ePlusEpsilon = this.computeError();
+    const ePlusEpsilon = this.computeError(constraints);
 
     v.value = origValue - epsilon;
-    const eMinusEpsilon = this.computeError();
+    const eMinusEpsilon = this.computeError(constraints);
 
     v.value = origValue;
 
@@ -127,11 +150,11 @@ export default class ConstraintSet {
     return 0;
   }
 
-  private computeError() {
+  private computeError(constraints: Iterable<Constraint>) {
     let e = 0;
-    this.constraints.forEach((c) => {
+    for (const c of constraints) {
       e += c.computeError() ** 2;
-    });
+    }
     return e;
   }
 }
