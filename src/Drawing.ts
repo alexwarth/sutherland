@@ -513,9 +513,13 @@ export class Drawing {
       if (thing instanceof Arc) {
         ps.push(...thing.getBoundingBoxPoints());
       } else if (thing instanceof Instance && thing.master !== stopAt) {
-        const bb = thing.boundingBox(stopAt);
-        ps.push(bb.topLeft);
-        ps.push(bb.bottomRight);
+        const { topLeft, bottomRight } = thing.boundingBox(stopAt);
+        // an instance of an empty master has no extent, so its bounding box isn't finite --
+        // leave it out (the instance's own position is already in ps)
+        if ([topLeft.x, topLeft.y, bottomRight.x, bottomRight.y].every(Number.isFinite)) {
+          ps.push(topLeft);
+          ps.push(bottomRight);
+        }
       }
     }
     return boundingBox(ps);
